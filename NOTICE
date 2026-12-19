@@ -1,0 +1,19 @@
+StarDeck
+Copyright Cloud Imperium Games
+
+This product includes software developed by Cloud Imperium Games.
+The Star Citizen Developer Terms and Licence in LICENSE covers this product.
+
+These files are not covered by that licence. See tools/sc-icons/LICENSE.md:
+- tools/sc-icons/: Star Citizen UI icons and ship makers' logos.
+- tools/brand/stardeck_emblem.svg and com.cloudimperiumgames.stardeck.sdPlugin/imgs/: StarDeck
+  brand art.
+- crates/sc-streamdeck/assets/fonts/CIGGEOCON.otf: a Cloud Imperium Games font.
+
+Third-party fonts in crates/sc-streamdeck/assets/fonts/:
+- Aldrich, Electrolize, Orbitron, Saira Condensed and VT323, licensed under the SIL Open Font
+  License 1.1. See OFL.txt in that folder.
+- Audimat Mono by SMeltery. See LICENSES/LicenseRef-AudimatMono.txt.
+
+The plugin binary contains third-party Rust crates. THIRD_PARTY_LICENSES.md lists every bundled
+dependency and its license. THIRD_PARTY_NOTICES.txt contains their full license and notice texts.

@@ -1,0 +1,18 @@
+# Decks PilotDeck ships a profile for: one [[device]] row per deck.
+#
+# The port targets the Mirabox StreamDock M18 family (15 keys, 5x3, 64x64 LCD, no dials).
+# StreamDock reports DeviceOriginType 7 = SDM18 for this device; the profile generator writes
+# StreamDock `.streamDockProfile` archives instead of Elgato `.streamDeckProfile` bundles.
+
+[[device]]
+id = "m18"
+label = "StreamDock M18"
+keys = 15
+columns = 5
+rows = 3
+# DeviceModel / DeviceUUID written into generated StreamDock profiles (observed on M18V3 E).
+model = "20GBA9901"
+# StreamDock DeviceOriginType::SDM18 = 7 (used by manifest Profiles[].DeviceType and
+# deviceDidConnect / -info device.type).
+profile_device_type = 7
+device_type = 7

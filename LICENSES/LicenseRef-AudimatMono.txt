@@ -1,0 +1,9 @@
+Audimat Mono
+Copyright (c) 2005, SMeltery. Font designed by Jack Usine.
+
+The font files name no licence. Its licence is not confirmed.
+
+Before StarDeck is published, Cloud Imperium Games legal must confirm the licence under which
+this font can be redistributed, and replace this file with that licence text. If no
+redistributable licence is available, remove the font files and the "Audimat Mono" font
+option from the plugin.
