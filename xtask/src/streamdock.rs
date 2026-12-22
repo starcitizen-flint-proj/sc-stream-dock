@@ -178,8 +178,12 @@ pub fn convert(elgato: &profiles::Bundles, bundle_dir: Option<&Path>) -> Result<
             "DeviceModel": DEVICE_MODEL,
             "DeviceSerialNumber": "",
             "DeviceUUID": DEVICE_UUID,
+            // StreamDock only lets a plugin switch to a profile whose imported manifest
+            // names that plugin and the bundled archive it came from.
+            "InstalledByPluginUUID": manifest::PLUGIN_UUID,
             "Name": name,
             "Pages": { "Current": current, "Pages": page_folders },
+            "PreconfiguredName": archive,
             "Version": PROFILE_VERSION
         });
         files.push(Output {

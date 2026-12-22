@@ -137,6 +137,8 @@ fn the_profile_archive_has_streamdock_shape_and_all_seven_pages() {
     assert_eq!(root["DeviceModel"], "20GBA9901");
     assert_eq!(root["DeviceUUID"], "M18V25E");
     assert_eq!(root["Version"], "1.0");
+    assert_eq!(root["InstalledByPluginUUID"], "io.github.zaphireliu.pilotdeck");
+    assert_eq!(root["PreconfiguredName"], "PilotDeck M18.streamDockProfile");
     let pages: Vec<String> = root["Pages"]["Pages"]
         .as_array()
         .expect("Pages.Pages")
