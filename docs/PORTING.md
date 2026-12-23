@@ -78,6 +78,7 @@
   ```
 
 - 根 `manifest.json` 示例字段：`DeviceModel="20GBA9901"`、`DeviceSerialNumber=""`、`DeviceUUID="M18V25E"`、`Version="1.0"`、`Pages.Current` = 第一页文件夹名、`Pages.Pages` = 全部页面文件夹名（带 `.sdProfile` 后缀）。
+- 根 `manifest.json` 还必须写入 `InstalledByPluginUUID="io.github.zaphireliu.pilotdeck"` 与 `PreconfiguredName="PilotDeck M18.streamDockProfile"`。缺少这两个字段时，宿主虽然能导入场景，但会把插件发起的 `switchToProfile` 拒绝为 `plugin profile is not installed`。
 - 每页 `Actions[slot]` 字段：`ActionID`（稳定派生的实例 ID）、`Controller:"Keypad"`、`Name`、`Settings`（含 `sd_page`、`sd_profile` 及其他插件设置）、`State:0`、`States:[{Image,ShowTitle,TitleAlignment:"bottom"}]`、`UUID`。
 - 转换器在 `generate` 时读取 `plugin_dir()/imgs/key/*.png` 复制到 `Images/`；首次 `generate` 时美术未生成会跳过图片（生成命令的 `check_art` 会失败提醒），生成美术后再跑一次 `generate` 即包含图片。
 
@@ -145,6 +146,13 @@ cargo xtask generate && cargo xtask package
 - 2026-12-19 Windows 实机安装发现：StreamDock `3.10.206.1103` 的 `installBundledPluginProfiles` 以插件根目录为基准查找 `Profiles[].Name`，归档放在 `profiles/` 子目录会报 `plugin profile not found` 且不生成内置场景；改为根目录后应用自动导入场景并写入 `PreconfiguredName="PilotDeck M18.streamDockProfile"`、`InstalledByPluginUUID=io.github.zaphireliu.pilotdeck`。
 - `cargo fmt --check` 未执行（minimal 工具链未安装 rustfmt 组件）。
 - **未完成**：Windows 目标构建（`cargo xwin`/MSVC 链接）与实机验证。
+
+### 5.4 Windows 实机验证（2026-12-22，StreamDock 3.10.206.1211，M18V3 E）
+
+- 本机 Windows 使用 Rust 1.100.1 + MSVC Build Tools 成功构建 `pilotdeck.exe` 与 `dist/io.github.zaphireliu.pilotdeck.sdPlugin`；`cargo test -p xtask` 148 项通过。
+- 首次导入发现：命令行导入 `.streamDockProfile` 后，场景 manifest 缺少 `InstalledByPluginUUID` 与 `PreconfiguredName`，属性面板 Install 发送 `switchToProfile` 被宿主拒绝，日志为 `plugin profile is not installed`。在 `xtask/src/streamdock.rs` 的根 `manifest.json` 写入这两个字段后，重新生成、打包、导入，Install 切页成功：宿主日志出现 `onSwitchToProfile ... "PilotDeck M18.streamDockProfile" 3`，当前页变为第 3 页。
+- 实机确认：插件进程注册成功；7 页场景与每页 12–15 键可见；15 键由插件渲染；Demo mode = Fake data 时键面持续显示模拟遥测；切回 Off 后恢复 OFFLINE。
+- 尚未验证：真实 Star Citizen 遥测连接、口令读取与按键触发游戏动作。
 
 ## 6. 实机验证清单（Windows + M18）
 
