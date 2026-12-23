@@ -1,10 +1,3 @@
----
-description: 将官方 StarDeck（Elgato Stream Deck 插件）移植到 Mirabox StreamDock（M18）的 Rust 插件工程。
-status: active
-date: 2026-12-19 01:30:00
-last-modified: 2026-12-19 15:25:00
----
-
 # sc-stream-dock（PilotDeck）
 
 > 基于官方开源的 StarDeck v1.0.1（`cig-oss/sc-stardeck-plugin`，Rust）移植的 **Mirabox StreamDock** 版本，插件名为 **PilotDeck**。目标设备：StreamDock M18（M18V3 E，15 个 5×3 键、64×64 LCD、无旋钮/触摸屏）。复用官方 Star Citizen 遥测/动作接口，协议与数据层不变，主要改造 StreamDock 的清单、设备类型、Profile 生成、`setImage` 兼容与打包。
