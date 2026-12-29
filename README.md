@@ -1,6 +1,6 @@
 # sc-stream-dock（PilotDeck）
 
-> 基于官方开源的 StarDeck v1.0.1（`cig-oss/sc-stardeck-plugin`，Rust）移植的 **Mirabox StreamDock** 版本，插件名为 **PilotDeck**。目标设备：StreamDock M18（M18V3 E，15 个 5×3 键、64×64 LCD、无旋钮/触摸屏）。复用官方 Star Citizen 遥测/动作接口，协议与数据层不变，主要改造 StreamDock 的清单、设备类型、Profile 生成、`setImage` 兼容与打包。
+> 基于官方开源的 StarDeck v1.0.2（`cig-oss/sc-stardeck-plugin`，Rust）移植的 **Mirabox StreamDock** 版本，插件名为 **PilotDeck**。目标设备：StreamDock M18（M18V3 E，15 个 5×3 键、64×64 LCD、无旋钮/触摸屏）。复用官方 Star Citizen 遥测/动作接口，协议与数据层不变，主要改造 StreamDock 的清单、设备类型、Profile 生成、`setImage` 兼容与打包。
 
 > **This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.**
 
@@ -126,4 +126,5 @@ cargo test --workspace
 - 本工程是 StarDeck 的非官方移植（fork），沿用上游 **Star Citizen Developer Terms and Licence**（见 `LICENSE`、`LICENSES/`、`NOTICE`、`TRADEMARKS.md`）。许可证与声明文件保留原样；本 README 与 `docs/PORTING.md` 列出了修改内容。
 - Star Citizen、StarDeck 等是 Cloud Imperium Games 的商标；本移植使用独立名称 **PilotDeck** 与自有徽标，并声明非官方、未获 RSI/CIG 认可或支持。
 - 仅可用于免费、非商业的 Star Citizen 项目；仅可由玩家主动操作触发游戏动作；遥测数据留在本机（详见 `LICENSE`、`LICENSES/` 与 `NOTICE`）。
+- 汉化文本来源/参考：SC汉化组，遵循协议 CC BY-NC-SA 4.0
 - **图标素材注意**：`tools/sc-icons/` 是 CIG 游戏 UI 图标，已在 `.gitignore` 中排除、不进入版本控制；本地生成完整按键美术时需自行准备该目录。其使用与再分发须遵循 `tools/sc-icons/LICENSE.md`、`LICENSES/LicenseRef-CIG-Assets.txt` 与 `NOTICE` 中的声明。
