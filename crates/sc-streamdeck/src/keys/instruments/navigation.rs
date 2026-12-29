@@ -918,7 +918,7 @@ fn location(svg: &mut Svg, ink: &Ink, places: &PlaceView, up: usize) {
             Slot::new(RIGHT - PRIMARY, SMALL, 8.0),
             dim,
             Anchor::Start,
-            &format!("IN: {inside}"),
+            &crate::i18n::trf("IN: {names}", &[("names", &inside)]),
         );
     }
     if holding {
@@ -932,9 +932,11 @@ fn location(svg: &mut Svg, ink: &Ink, places: &PlaceView, up: usize) {
     };
     let right_edge = match (&fix, &places.notice) {
         (Fix::Holding(_), _) => right_text(svg, ink.accent, "UPDATING"),
-        (_, Some(Notice::Entered { seconds, .. })) if up == 0 => {
-            right_text(svg, dim, &format!("{seconds} S"))
-        }
+        (_, Some(Notice::Entered { seconds, .. })) if up == 0 => right_text(
+            svg,
+            dim,
+            &crate::i18n::trf("{n} S", &[("n", &seconds.to_string())]),
+        ),
         (_, Some(Notice::Left { .. })) => right_text(svg, dim, &count),
         (_, Some(Notice::Arrived)) if up == 0 => quantum_face::badge(
             svg,
@@ -968,11 +970,19 @@ fn location(svg: &mut Svg, ink: &Ink, places: &PlaceView, up: usize) {
         }
     };
     let (left, left_color) = match (&fix, &places.notice, &places.jurisdiction) {
-        (Fix::Holding(seconds), _, _) => (format!("LAST FIX {seconds} S"), dim),
+        (Fix::Holding(seconds), _, _) => (
+            crate::i18n::trf(
+                "LAST FIX {seconds} S",
+                &[("seconds", &seconds.to_string())],
+            ),
+            dim,
+        ),
         (_, Some(Notice::Entered { was: Some(was), .. }), _) if up == 0 => {
-            (format!("WAS: {was}"), dim)
+            (crate::i18n::trf("WAS: {name}", &[("name", was)]), dim)
         }
-        (_, Some(Notice::Left { name }), _) => (format!("LEFT: {name}"), dim),
+        (_, Some(Notice::Left { name }), _) => {
+            (crate::i18n::trf("LEFT: {name}", &[("name", name)]), dim)
+        }
         (_, _, Some(jurisdiction)) if up == 0 => (jurisdiction.clone(), ink.label),
         _ => (count.clone(), if up > 0 { ink.accent } else { dim }),
     };
@@ -1412,7 +1422,10 @@ fn quantum(
                     Slot::new(100.0, PAGE_TEXT, 9.0),
                     travel,
                     Anchor::Start,
-                    &format!("ETA {}", quantum_travel::countdown(*seconds, true)),
+                    &crate::i18n::trf(
+                        "ETA {time}",
+                        &[("time", &quantum_travel::countdown(*seconds, true))],
+                    ),
                 );
             }
             quantum_face::progress(
@@ -1438,9 +1451,9 @@ fn quantum(
                 "COOLING",
             );
             if let Some(name) = last {
-                let text = format!(
-                    "LAST: {}",
-                    quantum_travel::destination(Some(name), NAME_CHARS)
+                let text = crate::i18n::trf(
+                    "LAST: {name}",
+                    &[("name", &quantum_travel::destination(Some(name), NAME_CHARS))],
                 );
                 fitted(
                     svg,
@@ -1481,7 +1494,7 @@ fn in_flight(svg: &mut Svg, ink: &Ink, qt_page: u8, flight: &Flight, travel: Rgb
         Slot::new(header_room() - LEFT, SMALL, 8.0),
         color,
         Anchor::Start,
-        &format!("TO {name}"),
+        &crate::i18n::trf("TO {name}", &[("name", &name)]),
     );
     let eta = flight.eta.map_or_else(
         || "--:--".to_owned(),

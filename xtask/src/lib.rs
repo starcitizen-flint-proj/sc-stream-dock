@@ -12,6 +12,7 @@ pub mod decks;
 pub mod fields_js;
 pub mod folder_art;
 pub mod generate;
+pub mod i18n;
 pub mod icons;
 pub mod manifest;
 pub mod package;

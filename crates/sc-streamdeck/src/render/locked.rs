@@ -32,8 +32,8 @@ pub fn shows_lock(kind: &ActionKind) -> bool {
 /// Drawn once; every locked key shows the same picture.
 #[must_use]
 pub fn image() -> Option<ImageSource> {
-    static IMAGE: OnceLock<Option<ImageSource>> = OnceLock::new();
-    IMAGE
+    static IMAGE: [OnceLock<Option<ImageSource>>; 2] = [OnceLock::new(), OnceLock::new()];
+    IMAGE[crate::i18n::current().index()]
         .get_or_init(|| {
             let mut svg = Svg::new();
             svg.raw(&format!(

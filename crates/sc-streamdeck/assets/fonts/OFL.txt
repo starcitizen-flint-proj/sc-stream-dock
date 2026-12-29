@@ -3,6 +3,8 @@ Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com).
 Copyright (c) 2011, Matthew Desmond (Aldrich).
 Copyright (c) 2011, Cyreal (www.cyreal.org), with Reserved Font Name "Electrolize".
 Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name "Orbitron".
+Copyright 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font Name "Source".
+  (PilotDeckHan-Bold.otf is a subset of Source Han Sans CN Bold, renamed "PilotDeck Han".)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

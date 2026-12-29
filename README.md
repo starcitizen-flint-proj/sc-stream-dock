@@ -8,7 +8,8 @@
 
 - ✅ 移植代码已完成（见 [docs/PORTING.md](docs/PORTING.md)）：StreamDock 清单/打包格式、`.streamDockProfile` 生成、M18 设备类型映射、`switchToProfile` 页码语义、`setImage` 路径/清空兼容、非官方品牌替换。
 - ✅ **旋钮与触摸条功能已补移植**：7 个拨盘动作以 `Controllers: ["Knob"]` 声明，通过 `setImage` 绘制旋钮屏（按事件 `width`/`height` 自适应并居中），支持 `dialRotate`/`dialDown`/`dialUp`、`touchTap`（含 `tapPos` 映射到 200×100 设计坐标）和 `touchEvent`；不依赖 StreamDock 不支持的 `setFeedback`/`setFeedbackLayout`。
-- ✅ 本机 WSL2 侧 `cargo check --workspace --all-targets` 通过；`cargo test --workspace --no-fail-fast` **1350 passed / 0 failed / 3 ignored**；完整生成链与 `.streamDockProfile` 产物已核对（详见 [docs/PORTING.md](docs/PORTING.md#53-最近一次测试记录2026-12-19wsl2-linux)）。Windows 交叉构建依赖 `cargo-xwin` + LLVM（本机环境未安装）。
+- ✅ 本机 WSL2 侧 `cargo check --workspace --all-targets` 通过；`cargo test --workspace --no-fail-fast` **1364 passed / 0 failed / 3 ignored**；完整生成链与 `.streamDockProfile` 产物已核对（详见 [docs/PORTING.md](docs/PORTING.md#53-最近一次测试记录2026-12-19wsl2-linux)）。Windows 交叉构建依赖 `cargo-xwin` + LLVM（本机环境未安装）。
+- ✅ **中英文本地化已完成（第二阶段）**：清单本地化、PI 界面与中文字体（思源黑体 Bold 子集）接入按键/旋钮屏的 Rust 渲染文案；`Global Plugin Settings → Language` 可切换 `跟随 StreamDock / English / 简体中文`。详见 [docs/I18N.md](docs/I18N.md)。
 - ⏳ **待实机验证**：在 Windows 宿主机的 StreamDock 应用上验证 M18（键面/切页），以及 N4 Pro/N4/M3 等带旋钮设备上的旋钮动作与触摸条（目前只内置 M18 Profile，旋钮动作需手动拖到旋钮位）；清单见 [docs/PORTING.md](docs/PORTING.md#实机验证清单windows--m18)。
 
 ## 主要功能（继承自 StarDeck）
@@ -25,7 +26,7 @@
 | Master Mode / Operator Mode / Quantum Drive | 主模式、座位操作模式、量子引擎状态并可切换 |
 | Flight Instrument | 航向/速度/高度/雷达高度/垂直速度/大气密度 |
 | Ship Status | 护盾、船体、氢燃料、量子燃料及告警 |
-| Pilot / Mission / Navigation | CrimeStat、玩家名、追踪契约、当前位置层级 |
+| Pilot / Mission / Navigation | CrimeStat、玩家名、追踪合约、当前位置层级 |
 | Profile Navigation | 在 PilotDeck 场景页面间切换 |
 | Game | 连接/游戏状态或帧率（需 `debug.displayinfo`） |
 
@@ -36,7 +37,7 @@
 | Flight Instruments（`encoder-instruments`） | 航向/速度/高度/雷达高度/垂直速度/大气等仪表拨盘 |
 | Ship（`encoder-ship`） | 护盾、船体、燃料、武器预设与对抗措施 |
 | Navigation（`encoder-navigation`） | 位置层级与量子航行 |
-| Mission（`encoder-mission`） | 追踪契约与目标 |
+| Mission（`encoder-mission`） | 追踪合约与目标 |
 | Pilot（`encoder-pilot`） | 玩家名、CrimeStat 与法律状态 |
 | Master Mode（`encoder-master-mode`） | 主模式显示与 NAV/SCM/循环切换 |
 | Game（`encoder-game`） | 游戏会话状态/帧率/负载/网络 |
@@ -116,6 +117,7 @@ cargo test --workspace
 | --- | --- |
 | [docs/PORTING.md](docs/PORTING.md) | 移植范围、协议差异、代码改动、构建/打包、测试结果、实机验证清单、已知限制 |
 | [docs/STREAMDOCK_PROTOCOL_NOTES.md](docs/STREAMDOCK_PROTOCOL_NOTES.md) | 本移植依赖的 StreamDock 插件协议要点与与 Elgato SDK 的差异 |
+| [docs/I18N.md](docs/I18N.md) | 中英文本地化：`i18n/*.toml` 与 `ui.toml`、提取/校验、语言设置、思源黑体子集与剩余范围 |
 | [docs/INSTALL.md](docs/INSTALL.md) | 安装、升级、卸载、调试、常见问题 |
 | [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md) | 上游 StarDeck v1.0.1 README 原文存档 |
 

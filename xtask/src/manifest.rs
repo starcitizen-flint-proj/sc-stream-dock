@@ -21,6 +21,9 @@ const CODE_PATH_WIN: &str = "pilotdeck.exe";
 
 const PROPERTY_INSPECTOR: &str = "propertyinspector/pi.html";
 
+pub const PLUGIN_DESCRIPTION: &str = "Unofficial StreamDock port of StarDeck: ship telemetry and action triggers \
+    for Star Citizen. Requires the in-game telemetry service to be enabled.";
+
 #[derive(Clone, Copy)]
 enum Controller {
     Keypad,
@@ -476,9 +479,7 @@ pub fn build(_catalog: &Catalog, declarations: &[crate::profiles::Declaration]) 
         author: "PilotDeck contributors (unofficial port; based on StarDeck by Cloud Imperium Games)"
             .to_string(),
         uuid: PLUGIN_UUID.to_string(),
-        description: "Unofficial StreamDock port of StarDeck: ship telemetry and action triggers \
-                      for Star Citizen. Requires the in-game telemetry service to be enabled."
-            .to_string(),
+        description: PLUGIN_DESCRIPTION.to_string(),
         icon: "imgs/plugin.png".to_string(),
         category: CATEGORY.to_string(),
         category_icon: "imgs/category.png".to_string(),
@@ -542,6 +543,26 @@ pub fn layout_paths() -> Vec<String> {
 
 pub fn action_ids() -> Vec<&'static str> {
     shipped_key_types().map(|key| key.id).collect()
+}
+
+/// Every manifest string the localization files carry, keyed by its stable i18n id.
+pub fn localized_entries() -> Vec<(String, String)> {
+    let mut entries = vec![
+        ("manifest.plugin.name".to_owned(), PLUGIN_NAME.to_owned()),
+        ("manifest.plugin.category".to_owned(), CATEGORY.to_owned()),
+        (
+            "manifest.plugin.description".to_owned(),
+            PLUGIN_DESCRIPTION.to_owned(),
+        ),
+    ];
+    for key in shipped_key_types() {
+        entries.push((format!("manifest.action.{}.name", key.id), key.name.to_owned()));
+        entries.push((
+            format!("manifest.action.{}.tooltip", key.id),
+            key.tooltip.to_owned(),
+        ));
+    }
+    entries
 }
 
 pub fn action_uuids() -> Vec<String> {

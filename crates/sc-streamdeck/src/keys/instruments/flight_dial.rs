@@ -1620,7 +1620,10 @@ fn altitude_tape(svg: &mut Svg, ink: &Ink, r: &Readings) {
         Slot::new(64.0, 15.0, 9.0),
         ink.accent,
         Anchor::End,
-        &format!("R-ALT {}", metres(r.radar_altitude)),
+        &crate::i18n::trf(
+            "R-ALT {value}",
+            &[("value", &metres(r.radar_altitude))],
+        ),
     );
 }
 
@@ -1727,7 +1730,10 @@ fn dual(svg: &mut Svg, ink: &Ink, r: &Readings, radar_first: bool) {
         95.0,
         quiet(ink),
         Anchor::Start,
-        &format!("V/S {}", vertical(r.vertical_speed)),
+        &crate::i18n::trf(
+            "V/S {value}",
+            &[("value", &vertical(r.vertical_speed))],
+        ),
     );
 }
 
@@ -1804,7 +1810,10 @@ fn profile(svg: &mut Svg, ink: &Ink, r: &Readings, samples: &VecDeque<Sample>) {
                 94.0,
                 color,
                 Anchor::Start,
-                &format!("GND IN {seconds:.0} S"),
+                &crate::i18n::trf(
+                    "GND IN {seconds} S",
+                    &[("seconds", &format!("{seconds:.0}"))],
+                ),
             );
         }
         None => small_reading(
@@ -1814,7 +1823,7 @@ fn profile(svg: &mut Svg, ink: &Ink, r: &Readings, samples: &VecDeque<Sample>) {
             94.0,
             quiet(ink),
             Anchor::Start,
-            &format!("MSL {}", metres(r.altitude)),
+            &crate::i18n::trf("MSL {value}", &[("value", &metres(r.altitude))]),
         ),
     }
     clearance(svg, ink, r, samples, (80.0, 28.0, RIGHT, 84.0));
@@ -1996,7 +2005,10 @@ fn density(svg: &mut Svg, ink: &Ink, value: f32, reference: f32) {
     if !vacuum {
         let x = LEFT + (RIGHT - LEFT) * (reference / most);
         path(svg, &format!("M{} 62V81", n(x)), ink.value, 2.0);
-        let reference = format!("REF {reference:.2}");
+        let reference = crate::i18n::trf(
+            "REF {value}",
+            &[("value", &format!("{reference:.2}"))],
+        );
         small(
             svg,
             ink,
@@ -2022,7 +2034,10 @@ fn g_bar(svg: &mut Svg, ink: &Ink, current: f32, peak: f32, dial: &FlightDialSty
         34.0,
         quiet(ink),
         Anchor::End,
-        &format!("PEAK {peak:.1}"),
+        &crate::i18n::trf(
+            "PEAK {value}",
+            &[("value", &format!("{peak:.1}"))],
+        ),
     );
     let text = format!("{current:.1}");
     number(
@@ -2099,7 +2114,10 @@ fn g_arc(svg: &mut Svg, ink: &Ink, current: f32, peak: f32, dial: &FlightDialSty
         34.0,
         quiet(ink),
         Anchor::End,
-        &format!("PEAK {peak:.1}"),
+        &crate::i18n::trf(
+            "PEAK {value}",
+            &[("value", &format!("{peak:.1}"))],
+        ),
     );
     let (cx, cy, inner, outer) = (W / 2.0, 98.0, 44.0, 60.0);
     #[allow(clippy::cast_possible_truncation)] // fifteen cells

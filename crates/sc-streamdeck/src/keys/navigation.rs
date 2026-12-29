@@ -645,7 +645,7 @@ fn location(
             FontFace::Condensed,
             UNDER_BASELINE,
             quiet_ink,
-            &format!("IN {}", chain[focus + 1]),
+            &crate::i18n::trf("IN {place}", &[("place", &chain[focus + 1])]),
         );
     }
     if holding {

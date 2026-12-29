@@ -71,17 +71,18 @@ impl Overlay {
             format!(r#"<rect width="144" height="144" fill="{face}"/>"#)
         };
 
+        let caption = crate::i18n::tr(CAPTION);
         fill(
             HOLD,
             &[
                 ("base", &base),
-                ("family", font::family()),
+                ("family", font::family_for(&caption)),
                 ("track_fill", &theme.get(Role::Track).to_string()),
                 ("arc_fill", WARN_FILL),
                 ("arc_dash", &self.dash()),
                 // A dash offset shifts the pattern backwards, so a forward start is negative.
                 ("arc_offset", &format!("{:.2}", -RING_START)),
-                ("label", &escape(CAPTION)),
+                ("label", &escape(&caption)),
                 ("label_size", &format!("{CAPTION_SIZE:.0}")),
                 ("label_fill", &theme.get(Role::Value).to_string()),
             ],

@@ -295,7 +295,7 @@ fn pilot_page(svg: &mut Svg, ink: &Ink, level: u32, view: &PilotView) {
     let word = if level == 0 {
         level_word(level).to_owned()
     } else {
-        format!("{} / {level}", level_word(level))
+        format!("{} / {level}", crate::i18n::tr(level_word(level)))
     };
     fitted(
         svg,

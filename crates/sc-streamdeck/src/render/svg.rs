@@ -263,6 +263,8 @@ impl Svg {
         face: font::Face,
         tabular: bool,
     ) {
+        let content = crate::i18n::tr(content);
+        let content = content.as_ref();
         if content.is_empty() {
             return;
         }
@@ -273,7 +275,12 @@ impl Svg {
             )
         });
 
-        if face == font::Face::Condensed && !tabular {
+        if face == font::Face::Condensed
+            && !tabular
+            && content
+                .chars()
+                .all(|ch| ch.is_whitespace() || font::face_has_glyph(face, ch))
+        {
             self.out.push_str(&format!(
                 r#"<text x="{}" y="{}" font-family="{}" font-size="{}" fill="{fill}" text-anchor="{}"{halo}>{}</text>"#,
                 n(x),

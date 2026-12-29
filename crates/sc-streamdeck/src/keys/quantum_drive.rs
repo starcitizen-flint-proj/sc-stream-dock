@@ -786,7 +786,7 @@ fn in_flight(svg: &mut Svg, style: &QuantumStyle, room: &Room, flight: &Flight) 
             .distance
             .as_ref()
             .map_or_else(|| "--".to_owned(), quantum_travel::Distance::text);
-        ("DST", big, format!("ETA {eta}"))
+        ("DST", big, crate::i18n::trf("ETA {time}", &[("time", &eta)]))
     } else {
         let distance = flight.distance.as_ref().map(quantum_travel::Distance::text);
         let under = match (shown, distance) {

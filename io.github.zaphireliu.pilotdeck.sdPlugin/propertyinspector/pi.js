@@ -1,5 +1,31 @@
 'use strict';
 
+// Localization helpers. `i18n.js` (generated from i18n/*.toml) installs `window.SC_I18N`; the
+// node harnesses load pi.js without it, so both helpers fall back to the English source text.
+function tr(text) {
+  return window.SC_I18N && window.SC_I18N.tr ? window.SC_I18N.tr(text) : text;
+}
+
+function trf(template, values) {
+  if (window.SC_I18N && window.SC_I18N.trf) {
+    return window.SC_I18N.trf(template, values);
+  }
+  let text = template;
+  for (const [key, value] of Object.entries(values || {})) {
+    text = text.split('{' + key + '}').join(String(value));
+  }
+  return text;
+}
+
+function t(key, fallback) {
+  return window.SC_I18N && window.SC_I18N.t ? window.SC_I18N.t(key, fallback) : fallback;
+}
+
+// Marks an English source string for translation; the extraction script reads its literals.
+function trSource(text) {
+  return text;
+}
+
 // Property Inspector for all seven action types.
 //
 // Settings this writes, by action UUID — the plugin reads the same keys:
@@ -76,6 +102,30 @@ let registrationInfo = null;
 
 // The page names the generated profiles use, in their order. Kept valid JSON: a test parses it.
 const PAGE_NAMES = ["Flight", "Ship", "Ship Weapons", "Ship IFCS", "On Foot", "Social", "Mining", "Salvage", "Scanning"];
+
+// One `page.<slug>.name` semantic key per canonical page name.
+const PAGE_SLUGS = {
+  "Flight": "flight",
+  "Ship": "ship",
+  "Ship Weapons": "ship_weapons",
+  "Ship IFCS": "ship_ifcs",
+  "On Foot": "on_foot",
+  "Social": "social",
+  "Mining": "mining",
+  "Salvage": "salvage",
+  "Scanning": "scanning"
+};
+
+// Set once the inspector's initial controls and listeners exist; before that a language change
+// only needs the static document translated.
+let interfaceReady = false;
+// The last passphrase source pushed by the plugin, so a language switch can redraw its hint.
+let lastPassphraseSource = null;
+
+function pageName(name) {
+  const slug = PAGE_SLUGS[name];
+  return slug ? t('page.' + slug + '.name', name) : name;
+}
 
 // The Decks list's name for each device type the app reports. Kept valid JSON: a test parses it.
 const DECK_KINDS = {
@@ -154,6 +204,11 @@ function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegist
   actionUuid = actionInfo.action;
   settings = (actionInfo.payload && actionInfo.payload.settings) || {};
 
+  if (window.SC_I18N) {
+    window.SC_I18N.init(registrationInfo, globalSettings && globalSettings.language);
+    window.SC_I18N.translateDocument(document.body);
+  }
+
   buildColourControls(document);
   buildIconPickers(document);
   showSection();
@@ -161,6 +216,7 @@ function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegist
   applySettings();
   bindInputs();
   bindGlobals();
+  interfaceReady = true;
 
   websocket = new WebSocket('ws://127.0.0.1:' + inPort);
 
@@ -182,14 +238,15 @@ function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegist
     handle(event);
   };
 
-  websocket.onclose = () => setStatus('Disconnected from StreamDock.');
-  websocket.onerror = () => setStatus('StreamDock connection failed.');
+  websocket.onclose = () => setStatus(tr('Disconnected from StreamDock.'));
+  websocket.onerror = () => setStatus(tr('StreamDock connection failed.'));
 }
 
 function handle(event) {
   switch (event.event) {
     case 'didReceiveGlobalSettings':
       globalSettings = (event.payload && event.payload.settings) || {};
+      applyInterfaceLanguage();
       applyGlobalSettings();
       break;
 
@@ -265,7 +322,7 @@ function showSection() {
     sectionMatched = sectionMatched || visible;
   }
   if (!sectionMatched) {
-    setStatus('No settings for ' + actionUuid + '.');
+    setStatus(trf('No settings for {action}.', { action: actionUuid }));
   }
 
   // The death tint is a keypad-key feature; an encoder's or the Game key's inspector does not
@@ -294,7 +351,8 @@ function sameAction(uuid) {
 // -------------------------------------------------------------------------------------------
 
 function fieldLabel(field) {
-  return field.unit ? field.long_label + ' (' + field.unit + ')' : field.long_label;
+  const name = t('field.' + field.id + '.long_label', field.long_label);
+  return field.unit ? name + ' (' + field.unit + ')' : name;
 }
 
 function option(value, label, disabled) {
@@ -316,6 +374,7 @@ function populatePickers() {
   // `all` includes ReadOnly; `writable` is the intersection of the display set and the
   // trigger set, which is what a state-toggle has to be.
   for (const select of section.querySelectorAll('[data-fields]')) {
+    select.textContent = '';
     const fields = window.SC_FIELDS.filter(
       (field) => select.dataset.fields === 'all' || field.access !== 'ReadOnly'
     );
@@ -326,8 +385,9 @@ function populatePickers() {
   }
 
   for (const select of section.querySelectorAll('[data-annunciators]')) {
+    select.textContent = '';
     for (const system of ANNUNCIATORS) {
-      select.appendChild(option(system.id, system.label));
+      select.appendChild(option(system.id, t('field.' + system.id + '.label', system.label)));
     }
   }
 
@@ -373,9 +433,9 @@ function fillActionPicker(select, actions) {
     if (settings[key]) {
       select.appendChild(option(settings[key], settings[key]));
     } else {
-      select.appendChild(option('', 'Waiting for the game…', true));
+      select.appendChild(option('', tr('Waiting for the game…'), true));
     }
-    hint.textContent = 'Start the game to list its actions.';
+    hint.textContent = tr('Start the game to list its actions.');
     return;
   }
 
@@ -389,9 +449,9 @@ function fillActionPicker(select, actions) {
 
   // An optional picker starts on nothing chosen, so opening the inspector cannot bind an action.
   if (select.dataset.actions === 'optional') {
-    select.appendChild(option('', 'Choose an action…'));
+    select.appendChild(option('', tr('Choose an action…')));
   } else if (select.dataset.actions === 'nothing') {
-    select.appendChild(option('none', 'Nothing'));
+    select.appendChild(option('none', tr('Nothing')));
   }
 
   const grouped = [...byCategory].sort((a, b) => a[0].localeCompare(b[0]));
@@ -407,11 +467,10 @@ function fillActionPicker(select, actions) {
 
   const preserved = preserveBinding(select, actions, settings[key]);
   hint.textContent = usingFallback
-    ? actions.length + ' actions from the bundled list. Start the game for its own list.'
-    : actions.length + ' actions from the running game.';
+    ? trf('{n} actions from the bundled list. Start the game for its own list.', { n: actions.length })
+    : trf('{n} actions from the running game.', { n: actions.length });
   if (preserved) {
-    hint.textContent +=
-      ' Kept ' + preserved + ', which is not in this list.';
+    hint.textContent += ' ' + trf('Kept {action}, which is not in this list.', { action: preserved });
   }
 }
 
@@ -427,7 +486,7 @@ function preserveBinding(select, actions, bound) {
     return null;
   }
   const group = document.createElement('optgroup');
-  group.label = 'Not offered by this game';
+  group.label = tr('Not offered by this game');
   group.appendChild(option(bound, bound));
   select.insertBefore(group, select.firstChild);
   return bound;
@@ -451,20 +510,19 @@ function renderDrift() {
   const danger = document.getElementById('drift-missing');
   danger.hidden = missing.length === 0;
   if (missing.length > 0) {
-    danger.textContent =
-      missing.length +
-      ' action(s) this plugin offers are missing from the running game. A key bound to one will ' +
-      'do nothing when pressed: ' +
-      missing.join(', ');
+    danger.textContent = trf(
+      '{n} action(s) this plugin offers are missing from the running game. A key bound to one will do nothing when pressed: {actions}',
+      { n: missing.length, actions: missing.join(', ') }
+    );
   }
 
   const notice = document.getElementById('drift-unknown');
   notice.hidden = unknown.length === 0;
   if (unknown.length > 0) {
-    notice.textContent =
-      'The game offers ' +
-      unknown.length +
-      ' action(s) this plugin has no bundled artwork or label for. They are selectable above.';
+    notice.textContent = trf(
+      'The game offers {n} action(s) this plugin has no bundled artwork or label for. They are selectable above.',
+      { n: unknown.length }
+    );
   }
 
   block.hidden = missing.length === 0 && unknown.length === 0;
@@ -679,13 +737,17 @@ function describeZones(zones) {
   const side = (name, limits) => {
     const parts = ['warning', 'danger', 'critical']
       .filter((level) => limits[level] !== undefined)
-      .map((level) => level + ' ' + limits[level]);
-    return parts.length ? name + ': ' + parts.join(', ') : '';
+      .map((level) => {
+        const words =
+          level === 'warning' ? tr('Warning') : level === 'danger' ? tr('Danger') : tr('Critical');
+        return words + ' ' + limits[level];
+      });
+    return parts.length ? trf('{name}: {parts}', { name, parts: parts.join(', ') }) : '';
   };
-  const sides = [side('At or below', zones.low), side('at or above', zones.high)].filter(Boolean);
+  const sides = [side(tr('at or below'), zones.low), side(tr('at or above'), zones.high)].filter(Boolean);
   return sides.length
-    ? 'This field turns ' + sides.join('; ') + '.'
-    : 'This field has no thresholds. Choose Custom to set your own.';
+    ? trf('This field turns {sides}.', { sides: sides.join('; ') })
+    : tr('This field has no thresholds. Choose Custom to set your own.');
 }
 
 // Custom starts from the field's own thresholds rather than from nothing.
@@ -760,6 +822,38 @@ function updateGlobalVisibility() {
   }
 }
 
+// Applies the `language` global setting (or the host language when it is `auto`) to the
+// already-loaded document. Returns whether the active locale changed. Dynamic controls are
+// rebuilt by refreshInterfaceText; the static document is handled by translateDocument.
+function applyInterfaceLanguage() {
+  if (!window.SC_I18N) {
+    return false;
+  }
+  const before = window.SC_I18N.getLocale();
+  const next = window.SC_I18N.init(registrationInfo, globalSettings && globalSettings.language);
+  window.SC_I18N.translateDocument(document.body);
+  if (!interfaceReady || next === before || globalSettings === null) {
+    return false;
+  }
+  refreshInterfaceText();
+  return true;
+}
+
+function refreshInterfaceText() {
+  for (const select of document.querySelectorAll('select[data-pages]')) {
+    const value = pageValue(select);
+    fillPageSelect(select, value);
+    select.value = value;
+  }
+  refreshIconPickerLabels();
+  showSection();
+  populatePickers();
+  applySettings();
+  applyGlobalSettings();
+  renderDrift();
+  showPassphraseSource(lastPassphraseSource);
+}
+
 function applyGlobalSettings() {
   for (const input of document.querySelectorAll('[data-global]')) {
     if (input.dataset.colour !== undefined) {
@@ -787,6 +881,11 @@ function showGlobal(input) {
     return;
   }
   const stored = globalSettings[input.dataset.global];
+  if (input.dataset.global === 'language') {
+    const value = stored === undefined || stored === '' ? 'auto' : String(stored);
+    input.value = ['auto', 'en', 'zh_CN'].includes(value) ? value : 'auto';
+    return;
+  }
   if (input.type === 'checkbox') {
     input.checked = stored === undefined ? input.dataset.default === 'true' : stored === true;
     return;
@@ -831,10 +930,10 @@ function shippedPage(name) {
 // What the game accepts: printable ASCII, at most 128 characters once trimmed. `null` means fine.
 function passphraseProblem(text) {
   if (!/^[\x20-\x7e]*$/.test(text)) {
-    return 'Use only letters, digits, spaces and the symbols on a US keyboard.';
+    return tr('Use only letters, digits, spaces and the symbols on a US keyboard.');
   }
   if (text.length > 128) {
-    return 'The passphrase can be at most 128 characters.';
+    return tr('The passphrase can be at most 128 characters.');
   }
   return null;
 }
@@ -853,13 +952,14 @@ function showPassphraseSource(source) {
   if (!hint) {
     return;
   }
+  lastPassphraseSource = source;
   let text = null;
   if (source && typeof source === 'object' && typeof source.game === 'string') {
-    text = 'Using the passphrase from the game (' + source.game + ').';
+    text = trf('Using the passphrase from the game ({channel}).', { channel: source.game });
   } else if (source === 'manual') {
     const box = document.getElementById('global-passphrase-from-game');
     if (box && box.checked) {
-      text = 'Game profile not found; using the passphrase below.';
+      text = tr('Game profile not found; using the passphrase below.');
     }
   }
   hint.textContent = text || '';
@@ -937,6 +1037,9 @@ function bindGlobals() {
         globalSettings[key] = value;
       }
       saveGlobalSettings();
+      if (key === 'language') {
+        applyInterfaceLanguage();
+      }
       updateGlobalVisibility();
     });
   }
@@ -1066,11 +1169,11 @@ function buildColourControls(root) {
     if (rowLabel && rowLabel.textContent) {
       select.setAttribute('aria-label', rowLabel.textContent);
     }
-    select.appendChild(option('', 'Default'));
+    select.appendChild(option('', tr('Default')));
     for (const [role, name] of COLOUR_ROLES) {
-      select.appendChild(option('role:' + role, name));
+      select.appendChild(option('role:' + role, tr(name)));
     }
-    select.appendChild(option('custom', 'Custom…'));
+    select.appendChild(option('custom', tr('Custom…')));
     const picker = document.createElement('input');
     picker.type = 'color';
     picker.hidden = true;
@@ -1136,17 +1239,25 @@ function renderColour(control, value, theme, pageRole) {
     ? pageRole
     : dataDefault.startsWith('role:') ? dataDefault.slice(5) : null;
   const named = defaultRole && roleName(defaultRole);
-  select.options[0].textContent = named ? 'Default (' + named + ')' : 'Default';
+  select.options[0].textContent = named
+    ? trf('Default ({name})', { name: tr(named) })
+    : tr('Default');
+  for (const [role, name] of COLOUR_ROLES) {
+    const option = [...select.options].find((item) => item.value === 'role:' + role);
+    if (option) {
+      option.textContent = tr(name);
+    }
+  }
   const custom = select.options[select.options.length - 1];
 
-  custom.textContent = 'Custom…';
+  custom.textContent = tr('Custom…');
   let shown;
   if (typeof value === 'string' && value.startsWith('role:') && roleName(value.slice(5))) {
     select.value = value;
     picker.hidden = true;
     shown = resolveShade(value, theme);
   } else if (typeof value === 'string' && HEX_COLOUR.test(value)) {
-    custom.textContent = 'Custom';
+    custom.textContent = tr('Custom');
     select.value = 'custom';
     shown = expandHex(value);
     picker.value = shown;
@@ -1201,6 +1312,22 @@ const BUILTIN_ICONS = [
   { value: 'skull', name: 'Skull', id: '11-hazard/radiation__icon_common_misc_hazard' },
 ];
 
+function builtinIconSource(icon) {
+  switch (icon.value) {
+    case '': return trSource('Visor trefoil');
+    case 'common': return trSource('Common trefoil');
+    case 'ringed': return trSource('Ringed trefoil');
+    case 'damage': return trSource('Radiation damage');
+    case 'suit': return trSource('Suited figure');
+    case 'skull': return trSource('Skull');
+    default: return icon.name;
+  }
+}
+
+function builtinIconName(icon) {
+  return tr(builtinIconSource(icon));
+}
+
 function iconPreview(id) {
   return '../imgs/icons/' + id + '.svg';
 }
@@ -1228,15 +1355,15 @@ function buildIconPickers(root) {
     browse.hidden = true;
     const search = document.createElement('input');
     search.type = 'text';
-    search.placeholder = 'Search icons';
+    search.placeholder = tr('Search icons');
     search.dataset.iconSearch = '';
     const grid = document.createElement('div');
     grid.dataset.iconGrid = '';
-    const groups = [{ name: 'Hazard (classic)', icons: BUILTIN_ICONS }];
+    const groups = [{ source: trSource('Hazard (classic)'), icons: BUILTIN_ICONS }];
     for (const icon of shippedIcons()) {
-      let group = groups.find((entry) => entry.name === icon.group);
+      let group = groups.find((entry) => entry.source === icon.group || tr(entry.source) === icon.group);
       if (!group) {
-        group = { name: icon.group, icons: [] };
+        group = { source: icon.group, icons: [] };
         groups.push(group);
       }
       group.icons.push({ value: 'sc:' + icon.id, name: icon.name, id: icon.id });
@@ -1244,18 +1371,21 @@ function buildIconPickers(root) {
     const buttons = [];
     for (const group of groups) {
       const block = document.createElement('div');
-      block.dataset.iconGroup = group.name;
+      block.dataset.iconGroup = group.source;
       const heading = document.createElement('div');
       heading.dataset.iconHeading = '';
-      heading.textContent = group.name;
+      heading.iconSource = group.source;
+      heading.textContent = tr(group.source);
       block.appendChild(heading);
       for (const icon of group.icons) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.iconValue = icon.value;
-        button.title = icon.name;
-        button.setAttribute('aria-label', icon.name);
-        button.searchText = [icon.name, group.name, icon.id].join(' ').toLowerCase();
+        button.iconSource = builtinIconSource(icon);
+        const iconName = builtinIconName(icon);
+        button.title = iconName;
+        button.setAttribute('aria-label', iconName);
+        button.searchText = [icon.name, iconName, tr(group.source), icon.id].join(' ').toLowerCase();
         const image = document.createElement('img');
         image.alt = '';
         image.src = iconPreview(icon.id);
@@ -1272,11 +1402,11 @@ function buildIconPickers(root) {
     const custom = document.createElement('button');
     custom.type = 'button';
     custom.dataset.iconCustom = '';
-    custom.textContent = 'Custom file…';
+    custom.textContent = tr('Custom file…');
     const none = document.createElement('button');
     none.type = 'button';
     none.dataset.iconValue = 'none';
-    none.textContent = 'None';
+    none.textContent = tr('None');
     const file = document.createElement('input');
     file.type = 'file';
     file.accept = '.svg,.png,image/svg+xml,image/png';
@@ -1290,7 +1420,7 @@ function buildIconPickers(root) {
     browse.appendChild(actions);
     picker.appendChild(current);
     picker.appendChild(browse);
-    picker.iconParts = { current, currentImage, currentName, browse, search, grid, buttons, none, file };
+    picker.iconParts = { current, currentImage, currentName, browse, search, grid, buttons, none, custom, file };
 
     current.addEventListener('click', () => {
       browse.hidden = !browse.hidden;
@@ -1337,7 +1467,7 @@ function storeIcon(picker, value) {
 function describeIcon(value) {
   const builtin = BUILTIN_ICONS.find((icon) => icon.value === (value || ''));
   if (builtin) {
-    return { name: builtin.name, id: builtin.id };
+    return { name: builtinIconSource(builtin), id: builtin.id };
   }
   if (value === 'none') {
     return { name: 'None', id: null };
@@ -1349,9 +1479,9 @@ function describeIcon(value) {
   }
   if (value.startsWith('file:')) {
     const name = value.slice(5).split(/[\\/]/).pop();
-    return { name: 'Custom: ' + name, id: null };
+    return { name: trf('Custom: {name}', { name }), id: null };
   }
-  return { name: value + ' (unknown: the default is drawn)', id: null };
+  return { name: trf('{value} (unknown: the default is drawn)', { value }), id: null };
 }
 
 function renderIconPickers() {
@@ -1363,12 +1493,38 @@ function renderIconPickers() {
     const shown = typeof value === 'string' ? value : '';
     const { current, currentImage, currentName, buttons, none } = picker.iconParts;
     const described = describeIcon(shown);
-    currentName.textContent = described.name;
-    current.title = described.name;
+    const label = tr(described.name);
+    currentName.textContent = label;
+    current.title = label;
     currentImage.hidden = !described.id;
     currentImage.src = described.id ? iconPreview(described.id) : '';
     for (const button of [...buttons, none]) {
       button.setAttribute('aria-pressed', String(button.dataset.iconValue === shown));
+    }
+  }
+}
+
+function refreshIconPickerLabels() {
+  for (const picker of document.querySelectorAll('[data-icon-picker]')) {
+    if (!picker.iconParts) {
+      continue;
+    }
+    const { search, grid, none, custom } = picker.iconParts;
+    search.placeholder = tr('Search icons');
+    custom.textContent = tr('Custom file…');
+    none.textContent = tr('None');
+    for (const block of grid.querySelectorAll('[data-icon-group]')) {
+      const heading = block.querySelector('[data-icon-heading]');
+      if (heading && heading.iconSource) {
+        heading.textContent = tr(heading.iconSource);
+      }
+      for (const button of block.querySelectorAll('[data-icon-value]')) {
+        if (button.iconSource) {
+          const name = tr(button.iconSource);
+          button.title = name;
+          button.setAttribute('aria-label', name);
+        }
+      }
     }
   }
 }
@@ -1378,15 +1534,15 @@ function renderIconPickers() {
 function fillPageSelect(select, value) {
   select.textContent = '';
   for (const name of PAGE_NAMES) {
-    select.appendChild(option(name, name));
+    select.appendChild(option(name, pageName(name)));
   }
   if (select.dataset.pages) {
-    select.appendChild(option('same', select.dataset.pages));
+    select.appendChild(option('same', tr(select.dataset.pages)));
   }
-  select.appendChild(option('none', "Don't switch"));
+  select.appendChild(option('none', tr("Don't switch")));
   const offered = [...select.options].some((item) => item.value === value) || (value && shippedPage(value));
   if (value && !offered) {
-    select.appendChild(option(value, value + ' (custom)'));
+    select.appendChild(option(value, trf('{name} (custom)', { name: value })));
   }
 }
 
@@ -1402,7 +1558,7 @@ function renderDecks() {
   ).filter((device) => device && typeof device.id === 'string' && device.id !== '');
   if (devices.length === 0) {
     const none = document.createElement('span');
-    none.textContent = 'No deck connected';
+    none.textContent = tr('No deck connected');
     box.appendChild(none);
     return;
   }
@@ -1419,7 +1575,9 @@ function renderDecks() {
     const label = document.createElement('span');
     const name = device.name || device.id;
     label.textContent =
-      device.type === undefined || device.type === null ? name : name + ' (' + deckKind(device.type) + ')';
+      device.type === undefined || device.type === null
+        ? name
+        : trf('{name} ({kind})', { name, kind: deckKind(device.type) });
     row.appendChild(tick);
     row.appendChild(label);
     box.appendChild(row);
@@ -1447,5 +1605,5 @@ function saveDeck(tick) {
 }
 
 function deckKind(type) {
-  return DECK_KINDS[String(type)] || 'device type ' + type;
+  return DECK_KINDS[String(type)] || trf('device type {type}', { type });
 }

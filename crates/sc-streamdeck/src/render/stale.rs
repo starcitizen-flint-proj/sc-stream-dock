@@ -41,7 +41,7 @@ pub fn apply(pixmap: &mut Pixmap, veil: Veil) -> Result<(), RenderError> {
     grey(pixmap);
 
     let mut badge = Svg::new();
-    band(&mut badge, veil.word(), BAR_TEXT);
+    band(&mut badge, crate::i18n::tr(veil.word()).as_ref(), BAR_TEXT);
     let tree = parse_svg(badge.finish().as_str())?;
     resvg::render(&tree, Transform::identity(), &mut pixmap.as_mut());
     Ok(())
@@ -57,11 +57,12 @@ pub fn band(svg: &mut Svg, word: &str, text: impl std::fmt::Display) {
         r##"<rect x="0" y="{BAND_TOP}" width="144" height="40" fill="{BAR_FILL}"/><rect x="0" y="{BAND_TOP}" width="144" height="2" fill="{BAR_EDGE}"/>"##
     ));
     svg.end_clip();
+    let word = crate::i18n::tr(word);
     svg.raw(&format!(
         r##"<text x="72" y="{}" font-family="{}" font-size="18" fill="{text}" text-anchor="middle" letter-spacing="2">{}</text>"##,
         SIZE - BEZEL - 9.0,
-        font::family(),
-        super::escape(word)
+        font::family_for(&word),
+        super::escape(&word)
     ));
 }
 
@@ -81,12 +82,13 @@ pub fn apply_dial(pixmap: &mut Pixmap, veil: Veil) -> Result<(), RenderError> {
     badge.raw(&format!(
         r##"<g clip-path="url(#dial)"><rect x="0" y="{top}" width="{w}" height="{DIAL_BAR}" fill="{BAR_FILL}"/><rect x="0" y="{top}" width="{w}" height="2" fill="{BAR_EDGE}"/></g>"##
     ));
+    let word = crate::i18n::tr(veil.word());
     badge.raw(&format!(
         r##"<text x="{}" y="{}" font-family="{}" font-size="14" fill="{BAR_TEXT}" text-anchor="middle" letter-spacing="2">{}</text>"##,
         w / 2.0,
         h - 6.0,
-        font::family(),
-        veil.word()
+        font::family_for(&word),
+        super::escape(&word)
     ));
     let tree = parse_svg(badge.finish_sized(width, height).as_str())?;
     resvg::render(&tree, Transform::identity(), &mut pixmap.as_mut());

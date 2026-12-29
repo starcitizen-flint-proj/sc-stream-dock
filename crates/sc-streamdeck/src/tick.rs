@@ -125,11 +125,22 @@ pub struct RenderTick {
     // A game launch is under way and the plugin has not reached it yet.
     starting: bool,
     demo: bool,
+    // The language renders and overlays use; English until the plugin resolves the setting.
+    lang: crate::i18n::Lang,
 }
 
 impl RenderTick {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Sets the language renders use; returns whether it changed.
+    pub fn set_lang(&mut self, lang: crate::i18n::Lang) -> bool {
+        if self.lang == lang {
+            return false;
+        }
+        self.lang = lang;
+        true
     }
 
     pub fn encoders(&self) -> &Encoders {
@@ -291,6 +302,8 @@ impl RenderTick {
         outbox: &Outbox,
         now: Instant,
     ) -> PassOutcome {
+        // The whole pass is synchronous: Text/SVG rendering reads the thread-local language.
+        let _lang = crate::i18n::use_lang(self.lang);
         let phase = FlashPhase::at(self.ticks);
         self.ticks = self.ticks.wrapping_add(1);
 

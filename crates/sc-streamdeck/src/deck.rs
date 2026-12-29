@@ -188,6 +188,8 @@ pub struct Plugin {
     launch_window: Duration,
     game_root: Option<PathBuf>,
     schemas: Schemas,
+    /// StreamDock's `application.language` from `-info`, used when `language` is `auto`.
+    host_language: Option<String>,
 }
 
 impl Plugin {
@@ -196,13 +198,18 @@ impl Plugin {
         let game = GameSupervisor::new(settings.addr());
 
         let mut profiles = ProfileSupervisor::new();
+        let mut host_language = None;
         if let Ok(info) = args.parse_info() {
+            host_language = info.application.language.clone();
             for device in &info.devices {
                 if let Some(id) = device.id.as_deref() {
                     let _ = profiles.attach(id, device.device_type);
                 }
             }
         }
+        let lang = crate::i18n::resolve(settings.language, host_language.as_deref());
+        let mut tick = RenderTick::new();
+        tick.set_lang(lang);
 
         let (lookup_tx, lookup_rx) = unbounded_channel();
 
@@ -213,7 +220,7 @@ impl Plugin {
             deck,
             keys: HashMap::new(),
             triggers: Arc::new(TriggerDispatcher::new()),
-            tick: RenderTick::new(),
+            tick,
             outbox: Arc::new(Outbox::new(settings.max_emit_rate)),
             profiles,
             watch: ContextWatch::default(),
@@ -249,6 +256,7 @@ impl Plugin {
             launch_window: LAUNCH_WINDOW,
             game_root: None,
             schemas: Schemas::load_all(&crate::render::art::plugin_dir().unwrap_or_default()),
+            host_language,
         }
     }
 
@@ -1237,6 +1245,13 @@ impl Plugin {
         let changed = addr != self.settings.addr();
         self.settings = settings;
         self.settings_received = true;
+        let lang = crate::i18n::resolve(self.settings.language, self.host_language.as_deref());
+        if self.tick.set_lang(lang) {
+            self.outbox.invalidate_all();
+            self.deck
+                .logger()
+                .info(format!("interface language is now {}", lang.as_str()));
+        }
         if unrecorded {
             self.write_installed();
         }

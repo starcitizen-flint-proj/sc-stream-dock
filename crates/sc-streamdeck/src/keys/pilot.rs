@@ -202,7 +202,10 @@ impl Pilots {
 #[must_use]
 pub fn seat_line(view: &PilotView) -> String {
     match (view.locomotion, view.role) {
-        (Some(Locomotion::Seated), Some(role)) => format!("SEATED · {}", role.word()),
+        (Some(Locomotion::Seated), Some(role)) => {
+            let role = crate::i18n::tr(role.word());
+            crate::i18n::trf("SEATED · {role}", &[("role", role.as_ref())])
+        }
         (Some(locomotion), _) => locomotion.word().to_owned(),
         (None, _) => "--".to_owned(),
     }
@@ -296,15 +299,19 @@ pub fn armistice(svg: &mut Svg, x: f32, y: f32, size: f32, color: Rgb) {
 }
 
 /// The width of the CrimeStat chip at `height`.
+fn chip_text(level: u32) -> String {
+    crate::i18n::trf("CS {level}", &[("level", &level.to_string())])
+}
+
 #[must_use]
 pub fn chip_width(height: f32, level: u32, font: FontFace) -> f32 {
-    font.width(&format!("CS {level}"), height * 0.7) + height * 0.8
+    font.width(&chip_text(level), height * 0.7) + height * 0.8
 }
 
 /// The CrimeStat as a chip: CS and the level on the level's colour.
 pub fn chip(svg: &mut Svg, right: f32, top: f32, height: f32, level: u32, font: FontFace) {
     let theme = Theme::current();
-    let text = format!("CS {level}");
+    let text = chip_text(level);
     let size = height * 0.7;
     let width = chip_width(height, level, font);
     svg.rect(

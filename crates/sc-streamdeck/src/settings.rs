@@ -225,6 +225,8 @@ fn parse_intro(
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GlobalSettings {
     pub log_level: LogLevel,
+    /// Interface language; `Auto` follows StreamDock's `application.language`.
+    pub language: crate::i18n::LanguagePreference,
     pub host: String,
     pub port: u16,
     pub auto_profile_switch: bool,
@@ -251,6 +253,7 @@ impl Default for GlobalSettings {
     fn default() -> Self {
         Self {
             log_level: LogLevel::default(),
+            language: crate::i18n::LanguagePreference::Auto,
             host: DEFAULT_HOST.to_owned(),
             port: DEFAULT_PORT,
             auto_profile_switch: true,
@@ -292,6 +295,19 @@ impl GlobalSettings {
                 None => complaints.push(format!(
                     "log_level {value} is not one of error/warn/info/debug; staying at {}",
                     parsed.log_level.as_str()
+                )),
+            }
+        }
+
+        if let Some(value) = object.get("language") {
+            match value
+                .as_str()
+                .and_then(crate::i18n::LanguagePreference::parse)
+            {
+                Some(language) => parsed.language = language,
+                None => complaints.push(format!(
+                    "language {value} is not one of auto/en/zh_CN; staying at {}",
+                    parsed.language.as_str()
                 )),
             }
         }
@@ -1518,6 +1534,7 @@ macro_rules! global {
 /// Every key `GlobalSettings::parse` reads.
 pub const GLOBAL_SETTINGS: &[GlobalKey] = &[
     global!("log_level", r#""debug""#, false),
+    global!("language", r#""zh_CN""#, true),
     global!("host", r#""localhost""#, false),
     global!("port", "2943", false),
     global!("remote_enabled", "true", false),
@@ -2566,5 +2583,24 @@ mod tests {
             vec!["DECK-A"]
         );
         assert_eq!(complaints.len(), 2, "{complaints:?}");
+    }
+
+    #[test]
+    fn language_reads_auto_en_and_zh_cn_and_complains_on_anything_else() {
+        use crate::i18n::LanguagePreference;
+        assert_eq!(GlobalSettings::default().language, LanguagePreference::Auto);
+        for (text, expected) in [
+            ("auto", LanguagePreference::Auto),
+            ("en", LanguagePreference::En),
+            ("zh_CN", LanguagePreference::ZhCn),
+            ("zh-CN", LanguagePreference::ZhCn),
+        ] {
+            let (settings, complaints) = GlobalSettings::parse(&json!({ "language": text }));
+            assert!(complaints.is_empty(), "{text}: {complaints:?}");
+            assert_eq!(settings.language, expected);
+        }
+        let (settings, complaints) = GlobalSettings::parse(&json!({ "language": "klingon" }));
+        assert_eq!(settings.language, LanguagePreference::Auto);
+        assert_eq!(complaints.len(), 1);
     }
 }

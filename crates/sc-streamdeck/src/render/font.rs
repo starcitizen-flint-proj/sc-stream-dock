@@ -17,9 +17,12 @@ pub enum Face {
     Aldrich,
     /// VT323: a narrow terminal face for the phosphor look.
     Phosphor,
+    /// Source Han Sans Bold (renamed `PilotDeck Han` after subsetting): the CJK fallback every
+    /// other face shares. Not selectable in settings.
+    Han,
 }
 
-const COUNT: usize = 8;
+const COUNT: usize = 9;
 
 // Compiled in, in [`Face`] order, so rendering does not depend on the plugin directory layout.
 static FONTS: [&[u8]; COUNT] = [
@@ -31,6 +34,7 @@ static FONTS: [&[u8]; COUNT] = [
     include_bytes!("../../assets/fonts/Electrolize-Regular.ttf"),
     include_bytes!("../../assets/fonts/Aldrich-Regular.ttf"),
     include_bytes!("../../assets/fonts/VT323-Regular.ttf"),
+    include_bytes!("../../assets/fonts/PilotDeckHan-Bold.otf"),
 ];
 
 /// One placed character: its drawing face, start and advance, in ems of the font size.
@@ -44,7 +48,8 @@ pub struct Glyph {
 }
 
 impl Face {
-    pub const ALL: [Face; COUNT] = [
+    /// The user-selectable faces.
+    pub const ALL: [Face; 8] = [
         Face::Condensed,
         Face::Mono,
         Face::MonoLight,
@@ -53,6 +58,19 @@ impl Face {
         Face::Electrolize,
         Face::Aldrich,
         Face::Phosphor,
+    ];
+
+    /// Every bundled face including the CJK fallback, in [`Self::index`] order.
+    const WITH_HAN: [Face; COUNT] = [
+        Face::Condensed,
+        Face::Mono,
+        Face::MonoLight,
+        Face::Geocon,
+        Face::Orbitron,
+        Face::Electrolize,
+        Face::Aldrich,
+        Face::Phosphor,
+        Face::Han,
     ];
 
     fn index(self) -> usize {
@@ -65,6 +83,7 @@ impl Face {
             Face::Electrolize => 5,
             Face::Aldrich => 6,
             Face::Phosphor => 7,
+            Face::Han => 8,
         }
     }
 
@@ -114,7 +133,7 @@ impl Face {
 
     // A character no face has is charged half an em, so an unknown glyph never measures as free.
     fn resolve(self, ch: char) -> (Face, f32) {
-        [self, self.fallback(), Face::Condensed]
+        [self, self.fallback(), Face::Condensed, Face::Han]
             .into_iter()
             .find_map(|face| face.own_advance(ch).map(|advance| (face, advance)))
             .unwrap_or((self, 0.5))
@@ -126,6 +145,8 @@ impl Face {
 
     #[must_use]
     pub fn layout(self, text: &str, tabular: bool) -> Vec<Glyph> {
+        // Measure and lay out the translated string so fitting sees the glyphs that will draw.
+        let text = crate::i18n::tr(text);
         let mut x = 0.0;
         text.chars()
             .map(|ch| {
@@ -178,7 +199,7 @@ impl Face {
 
     #[must_use]
     pub fn has_glyph(self, ch: char) -> bool {
-        [self, self.fallback(), Face::Condensed]
+        [self, self.fallback(), Face::Condensed, Face::Han]
             .into_iter()
             .any(|face| face.own_advance(ch).is_some())
     }
@@ -195,14 +216,14 @@ static DATABASE: LazyLock<Arc<fontdb::Database>> = LazyLock::new(|| {
 });
 
 static METADATA: LazyLock<[(String, u16); COUNT]> =
-    LazyLock::new(|| Face::ALL.map(|face| metadata_of(&DATABASE, face)));
+    LazyLock::new(|| Face::WITH_HAN.map(|face| metadata_of(&DATABASE, face)));
 
 static FACES: LazyLock<[ttf_parser::Face<'static>; COUNT]> = LazyLock::new(|| {
     FONTS.map(|font| ttf_parser::Face::parse(font, 0).expect("a bundled face is a valid font"))
 });
 
 static DIGIT_CELLS: LazyLock<[f32; COUNT]> = LazyLock::new(|| {
-    Face::ALL.map(|face| {
+    Face::WITH_HAN.map(|face| {
         ('0'..='9')
             .map(|digit| face.resolve(digit).1)
             .fold(0.0, f32::max)
@@ -223,6 +244,19 @@ pub fn family() -> &'static str {
     Face::Condensed.family()
 }
 
+/// The family for raw SVG text: the condensed face while it has every glyph, else the CJK face.
+#[must_use]
+pub fn family_for(text: &str) -> &'static str {
+    if text
+        .chars()
+        .all(|ch| ch.is_whitespace() || Face::Condensed.own_advance(ch).is_some())
+    {
+        Face::Condensed.family()
+    } else {
+        Face::Han.family()
+    }
+}
+
 pub fn database() -> Arc<fontdb::Database> {
     Arc::clone(&DATABASE)
 }
@@ -233,7 +267,14 @@ pub fn width(text: &str, size: f32) -> f32 {
 
 #[must_use]
 pub fn has_glyph(ch: char) -> bool {
-    Face::Condensed.own_advance(ch).is_some()
+    Face::Condensed.has_glyph(ch)
+}
+
+/// Whether `face` itself (not its fallbacks) can draw `ch`, so the SVG text path can keep the
+/// plain `<text font-family>` form when it can.
+#[must_use]
+pub fn face_has_glyph(face: Face, ch: char) -> bool {
+    face.own_advance(ch).is_some()
 }
 
 #[cfg(test)]
@@ -329,9 +370,36 @@ mod tests {
                 Face::Electrolize => "electrolize",
                 Face::Aldrich => "aldrich",
                 Face::Phosphor => "vt323",
+                Face::Han => unreachable!("not in Face::ALL"),
             };
             assert_eq!(Face::parse(name), Some(face));
         }
         assert_eq!(Face::parse("comic"), None);
+        assert_eq!(Face::parse("han"), None, "the CJK fallback is not a selectable face");
+    }
+
+    #[test]
+    fn the_chinese_font_covers_every_shipped_translation() {
+        for text in crate::i18n::all_chinese_text() {
+            for ch in text.chars() {
+                if ch.is_whitespace() {
+                    continue;
+                }
+                assert!(
+                    Face::Han.own_advance(ch).is_some(),
+                    "the bundled Chinese font cannot draw {ch:?} in {text:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn chinese_text_falls_back_to_the_han_face_for_measuring_and_layout() {
+        let wide = Face::Condensed.width("过期", 20.0);
+        assert!(wide > 0.0);
+        let glyphs = Face::Condensed.layout("过期", false);
+        assert_eq!(glyphs.len(), 2);
+        assert!(glyphs.iter().all(|glyph| glyph.face == Face::Han));
+        assert_eq!(Face::Han.family(), "PilotDeck Han");
     }
 }

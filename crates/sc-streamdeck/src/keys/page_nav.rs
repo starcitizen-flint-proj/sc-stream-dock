@@ -202,7 +202,13 @@ fn icon_path(id: &str) -> Option<&'static str> {
 fn default_label(kind: NavKind, settings: &Json, view: Option<&PageView>) -> String {
     let page_name = |page: u8| {
         view.and_then(|view| view.names.get(usize::from(page)))
-            .map_or_else(|| format!("PAGE {}", page + 1), |name| name.to_uppercase())
+            .map_or_else(
+                || crate::i18n::trf("PAGE {page}", &[("page", &(page + 1).to_string())]),
+                |name| match crate::i18n::current() {
+                    crate::i18n::Lang::En => name.to_uppercase(),
+                    _ => crate::i18n::page_name(name).into_owned(),
+                },
+            )
     };
     let step = |back: bool, fallback: &str| {
         view.filter(|view| !view.names.is_empty()).map_or_else(
@@ -234,8 +240,10 @@ pub fn render(
 ) -> Option<KeyUpdate> {
     let settings = &key.settings;
     let kind = NavKind::from_settings(settings);
-    let label = style::text(settings, keys::LABEL)
-        .map_or_else(|| default_label(kind, settings, view), str::to_owned);
+    let label = style::text(settings, keys::LABEL).map_or_else(
+        || default_label(kind, settings, view),
+        |text| crate::i18n::nav_label(text).into_owned(),
+    );
     let icon = style::text(settings, keys::IMAGE)
         .map(|path| (path, true))
         .or_else(|| {

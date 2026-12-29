@@ -856,7 +856,7 @@ impl Page<'_> {
             SMALL + 3.0,
             color,
             anchor,
-            &format!("HULL {text}"),
+            &crate::i18n::trf("HULL {value}", &[("value", &text)]),
         );
     }
 }
@@ -1868,7 +1868,18 @@ fn trend_line(
     } else {
         format!("{points:+}")
     };
-    Some((format!("{word} {signed} IN {seconds} S"), points))
+    let word = crate::i18n::tr(word);
+    Some((
+        crate::i18n::trf(
+            "{word} {points} IN {seconds} S",
+            &[
+                ("word", word.as_ref()),
+                ("points", &signed),
+                ("seconds", &seconds.to_string()),
+            ],
+        ),
+        points,
+    ))
 }
 
 /// The bottom of the trend's scale: a tenth under the lowest sample, the top being full.

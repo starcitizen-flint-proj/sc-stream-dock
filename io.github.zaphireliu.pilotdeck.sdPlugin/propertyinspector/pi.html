@@ -2426,6 +2426,21 @@
      Not inside a section: these are stored once for the whole plugin, whichever key is open. -->
 <details class="group" id="plugin-wide">
 <summary>Global Plugin Settings</summary>
+<!-- Language (global) -------------------------------------------------------------------------
+     Applies to the Property Inspector and to every key and dial drawn by the plugin. -->
+<div id="global-language-section">
+  <p class="subhead">Language</p>
+  <div class="row">
+    <label for="global-language">Interface language</label>
+    <div class="control">
+      <select id="global-language" data-global="language" disabled>
+        <option value="auto">Follow StreamDock</option>
+        <option value="en">English</option>
+        <option value="zh_CN">简体中文</option>
+      </select>
+    </div>
+  </div>
+</div>
 <!-- Game connection (global) ------------------------------------------------------------------
      On every inspector, keypad or dial: without the passphrase no key reaches the game. -->
 <div id="global-connection">
@@ -2769,6 +2784,7 @@
 
 <div id="status-bar">Connecting…</div>
 
+<script src="i18n.js"></script>
 <script src="fields.js"></script>
 <script src="actions.js"></script>
 <script src="icons.js"></script>

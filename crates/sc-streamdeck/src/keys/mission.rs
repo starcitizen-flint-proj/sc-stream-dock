@@ -404,7 +404,9 @@ impl Missions {
             self.announce(
                 Announce::Tracked,
                 title.clone(),
-                giver.as_ref().map(|giver| format!("FROM {giver}")),
+                giver
+                    .as_ref()
+                    .map(|giver| crate::i18n::trf("FROM {giver}", &[("giver", giver)])),
             );
         }
         if same && done > self.done {
@@ -413,7 +415,13 @@ impl Missions {
             self.announce(
                 Announce::ObjectiveDone,
                 finished.to_uppercase(),
-                Some(format!("{} OF {total} DONE", done.min(total))),
+                Some(crate::i18n::trf(
+                    "{done} OF {total} DONE",
+                    &[
+                        ("done", &done.min(total).to_string()),
+                        ("total", &total.to_string()),
+                    ],
+                )),
             );
         }
         if let Some(text) = objective.as_ref().filter(|_| self.started) {
@@ -423,7 +431,15 @@ impl Missions {
                         Announce::NewObjective,
                         text.to_uppercase(),
                         (total > 0)
-                            .then(|| format!("OBJECTIVE {} OF {total}", (done + 1).min(total))),
+                            .then(|| {
+                                crate::i18n::trf(
+                                    "OBJECTIVE {current} OF {total}",
+                                    &[
+                                        ("current", &(done + 1).min(total).to_string()),
+                                        ("total", &total.to_string()),
+                                    ],
+                                )
+                            }),
                     );
                 }
                 self.fresh = Some(Fresh {
@@ -527,11 +543,21 @@ impl Missions {
         if self.contract.is_some() {
             let title = std::mem::take(&mut self.title);
             if self.total > 0 && self.done >= self.total {
-                let detail = format!("ALL {} OBJECTIVES DONE", self.total);
+                let detail = crate::i18n::trf(
+                    "ALL {total} OBJECTIVES DONE",
+                    &[("total", &self.total.to_string())],
+                );
                 self.announce(Announce::Completed, title, Some(detail));
             } else {
-                let detail =
-                    (self.total > 0).then(|| format!("{} OF {} DONE", self.done, self.total));
+                let detail = (self.total > 0).then(|| {
+                    crate::i18n::trf(
+                        "{done} OF {total} DONE",
+                        &[
+                            ("done", &self.done.to_string()),
+                            ("total", &self.total.to_string()),
+                        ],
+                    )
+                });
                 self.announce(Announce::Untracked, title, detail);
             }
         }

@@ -9,7 +9,7 @@ use zip::write::{SimpleFileOptions, ZipWriter};
 
 use crate::catalog::Catalog;
 use crate::{
-    action_icons, actions_js, ann, assets, assistant, fields_js, icons, manifest, pi_html,
+    action_icons, actions_js, ann, assets, assistant, fields_js, i18n, icons, manifest, pi_html,
     plugin_dir, presets, presets_js, profiles, root, streamdock,
 };
 
@@ -52,6 +52,9 @@ pub fn render() -> Result<Vec<Output>> {
     let table = assistant::load(&root())?;
     let inspector = pi_html::read(&root())?;
     outputs.extend(assistant::outputs(&table, &catalog, &inspector));
+    for (path, contents) in i18n::outputs(&root(), &catalog, &presets)? {
+        outputs.push(Output::new(&path, contents));
+    }
     Ok(outputs)
 }
 

@@ -946,11 +946,11 @@ impl Pen<'_> {
             Anchor::Middle,
             &text,
         );
-        let (ground_text, unit) = metres(altitude - radar);
+        let (ground_value, unit) = metres(altitude - radar);
         let ground_text = if unit == "KM" {
-            format!("GND {ground_text} KM")
+            crate::i18n::trf("GND {value} KM", &[("value", &ground_value)])
         } else {
-            format!("GND {ground_text}")
+            crate::i18n::trf("GND {value}", &[("value", &ground_value)])
         };
         line(
             svg,

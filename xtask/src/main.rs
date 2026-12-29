@@ -40,6 +40,9 @@ enum Command {
     /// Draw the plugin icon, category icon and Game key from the badge in `tools/brand/`.
     BrandArt,
 
+    /// Check the editable localization files in `i18n/` against the plugin sources.
+    I18nCheck,
+
     /// Generate, build the Windows binary, and pack a `.streamDeckPlugin` that updates in place.
     Package {
         /// Where to write. Defaults to `dist/PilotDeck.streamDeckPlugin`.
@@ -72,7 +75,31 @@ fn main() -> Result<()> {
             build_only,
         } => xtask::package::run(out, skip_build, build_only),
         Command::BrandArt => xtask::brand_art::run(),
+        Command::I18nCheck => i18n_check(),
     }
+}
+
+fn i18n_check() -> Result<()> {
+    let root = xtask::root();
+    let catalog = xtask::catalog::Catalog::load(&root)?;
+    let presets = xtask::presets::parse(&root)?;
+    let report = xtask::i18n::check(&root, &catalog, &presets)?;
+    println!(
+        "semantic keys: {} (zh_CN filled {})",
+        report.semantic_keys, report.zh_semantic_filled
+    );
+    println!(
+        "Property Inspector strings: {} (zh_CN filled {})",
+        report.pi_strings, report.zh_pi_filled
+    );
+    if !report.problems.is_empty() {
+        for problem in &report.problems {
+            eprintln!("  - {problem}");
+        }
+        anyhow::bail!("localization files are out of sync ({} problem(s))", report.problems.len());
+    }
+    println!("localization files are in sync");
+    Ok(())
 }
 
 fn asset_art() -> Result<()> {

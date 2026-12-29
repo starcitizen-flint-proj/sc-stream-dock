@@ -487,7 +487,7 @@ fn banner(svg: &mut Svg, ink: &Ink, notice: &Notice, objective: Rgb) {
         SMALL,
         ink.faded(ink.label, 0.8),
         Anchor::End,
-        &format!("{} S", notice.seconds),
+        &crate::i18n::trf("{n} S", &[("n", &notice.seconds.to_string())]),
     );
 }
 
@@ -539,7 +539,7 @@ fn updating(svg: &mut Svg, ink: &Ink, revision: u32) {
         SMALL,
         ink.faded(ink.accent, 0.8),
         Anchor::End,
-        &format!("REV {revision}"),
+        &crate::i18n::trf("REV {revision}", &[("revision", &revision.to_string())]),
     );
 }
 
@@ -778,7 +778,13 @@ fn objective_body(
             TITLE,
             ink.label,
             Anchor::Start,
-            &format!("{shown_done} OF {}", contract.total),
+            &crate::i18n::trf(
+                "{done} OF {total} DONE",
+                &[
+                    ("done", &shown_done.to_string()),
+                    ("total", &contract.total.to_string()),
+                ],
+            ),
         );
         let lines = wrap(finished, ink.font, RIGHT - LEFT, OBJ_SIZE);
         for (row, text) in lines.iter().take(2).enumerate() {
@@ -835,10 +841,12 @@ fn objective_body(
     let heading = if contract.total == 0 {
         "OBJECTIVE".to_owned()
     } else {
-        format!(
-            "OBJECTIVE {} OF {}",
-            (contract.done + 1).min(contract.total),
-            contract.total
+        crate::i18n::trf(
+            "OBJECTIVE {current} OF {total}",
+            &[
+                ("current", &(contract.done + 1).min(contract.total).to_string()),
+                ("total", &contract.total.to_string()),
+            ],
         )
     };
     fitted(

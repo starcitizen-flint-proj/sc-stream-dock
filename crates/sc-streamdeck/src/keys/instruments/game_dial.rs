@@ -429,9 +429,9 @@ impl Page<'_> {
         self.title(
             svg,
             &if window > 60 && window.is_multiple_of(60) {
-                format!("{} MIN", window / 60)
+                crate::i18n::trf("{n} MIN", &[("n", &(window / 60).to_string())])
             } else {
-                format!("{window} S")
+                crate::i18n::trf("{n} S", &[("n", &window.to_string())])
             },
         );
     }
@@ -521,13 +521,21 @@ impl Page<'_> {
         let vram = debug.and_then(|debug| debug.vram);
         let footer = match (self.absent(), vram) {
             (Some(why), _) => why.to_owned(),
-            (None, Some(vram)) if vram.budget_mb > 0 => format!(
-                "VRAM {:.1} / {:.1} GB",
-                f64::from(vram.used_mb) / 1024.0,
-                f64::from(vram.budget_mb) / 1024.0
+            (None, Some(vram)) if vram.budget_mb > 0 => crate::i18n::trf(
+                "VRAM {used} / {budget} GB",
+                &[
+                    ("used", &format!("{:.1}", f64::from(vram.used_mb) / 1024.0)),
+                    (
+                        "budget",
+                        &format!("{:.1}", f64::from(vram.budget_mb) / 1024.0),
+                    ),
+                ],
             ),
-            (None, Some(vram)) => format!("VRAM {:.1} GB", f64::from(vram.used_mb) / 1024.0),
-            (None, None) => "VRAM --".to_owned(),
+            (None, Some(vram)) => crate::i18n::trf(
+                "VRAM {used} GB",
+                &[("used", &format!("{:.1}", f64::from(vram.used_mb) / 1024.0))],
+            ),
+            (None, None) => crate::i18n::tr("VRAM --").into_owned(),
         };
         self.footer(svg, self.quiet(), &footer);
     }
@@ -598,11 +606,13 @@ impl Page<'_> {
         sparkline(svg, &values, (LEFT, 66.0, RIGHT, 84.0), ink.accent);
         let footer = match (self.absent(), network) {
             (Some(why), _) => why.to_owned(),
-            (None, Some(network)) => format!(
-                "LOSS {:.1}%  IN {}  OUT {}",
-                network.packet_loss_percent,
-                bit_rate(network.bits_per_second_in),
-                bit_rate(network.bits_per_second_out)
+            (None, Some(network)) => crate::i18n::trf(
+                "LOSS {loss}%  IN {in}  OUT {out}",
+                &[
+                    ("loss", &format!("{:.1}", network.packet_loss_percent)),
+                    ("in", &bit_rate(network.bits_per_second_in)),
+                    ("out", &bit_rate(network.bits_per_second_out)),
+                ],
             ),
             (None, None) => "NOT ON A SERVER".to_owned(),
         };
@@ -684,9 +694,22 @@ impl Page<'_> {
         } else if let Some(run) = low {
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a few minutes
             let threshold = threshold.round() as u32;
-            format!("BELOW {threshold} FOR {} S", run.as_secs())
+            crate::i18n::trf(
+                "BELOW {threshold} FOR {seconds} S",
+                &[
+                    ("threshold", &threshold.to_string()),
+                    ("seconds", &run.as_secs().to_string()),
+                ],
+            )
         } else if let Some((low_fps, high, average)) = spread(watch.window(window, since)) {
-            format!("MIN {low_fps}  MAX {high}  AVG {average}")
+            crate::i18n::trf(
+                "MIN {min}  MAX {max}  AVG {avg}",
+                &[
+                    ("min", &low_fps.to_string()),
+                    ("max", &high.to_string()),
+                    ("avg", &average.to_string()),
+                ],
+            )
         } else {
             "--".to_owned()
         };
@@ -737,7 +760,10 @@ impl Page<'_> {
             Slot::new(RIGHT - left - width - 8.0, 13.0, 8.0),
             self.quiet(),
             Anchor::Start,
-            &format!("NO DATA FOR {since} S"),
+            &crate::i18n::trf(
+                "NO DATA FOR {since} S",
+                &[("since", &since.to_string())],
+            ),
         );
         let dim = ink.faded(ink.value, 0.45);
         let fps = self.watch.fps().map_or_else(
@@ -834,7 +860,7 @@ impl Page<'_> {
                 15.0,
                 self.quiet(),
                 Anchor::Start,
-                &format!("LAST SEEN {text}"),
+                &crate::i18n::trf("LAST SEEN {time}", &[("time", &text)]),
             );
         }
         side_bars(svg, ink.faded(ink.accent, 0.6), BarMotion::Dotted);
