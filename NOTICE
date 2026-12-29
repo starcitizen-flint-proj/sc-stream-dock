@@ -13,6 +13,8 @@ These files are not covered by that licence. See tools/sc-icons/LICENSE.md:
 Third-party fonts in crates/sc-streamdeck/assets/fonts/:
 - Aldrich, Electrolize, Orbitron, Saira Condensed and VT323, licensed under the SIL Open Font
   License 1.1. See OFL.txt in that folder.
+- Source Han Sans CN Bold (subset, renamed "PilotDeck Han") by Adobe, licensed under the SIL
+  Open Font License 1.1. See OFL.txt in that folder and REUSE.toml.
 - Audimat Mono by SMeltery. See LICENSES/LicenseRef-AudimatMono.txt.
 
 The plugin binary contains third-party Rust crates. THIRD_PARTY_LICENSES.md lists every bundled
